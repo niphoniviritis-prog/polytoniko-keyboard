@@ -97,7 +97,16 @@ public class PolytonicIME extends InputMethodService {
             consumed.add(keyCode);
             return true;
         }
-        if (!greek || e.isCtrlPressed() || e.isMetaPressed()) return super.onKeyDown(keyCode, e);
+        if (e.isCtrlPressed() || e.isMetaPressed()) return super.onKeyDown(keyCode, e);
+        if (!greek) {
+            // Λατινικά: γράφουμε εμείς τον χαρακτήρα της αμερικανικής διάταξης,
+            // ανεξάρτητα από τη διάταξη φυσικού πληκτρολογίου του Android.
+            String s = e.isAltPressed() ? null : latin(keyCode, e.isShiftPressed(), e.isCapsLockOn());
+            if (s == null) return super.onKeyDown(keyCode, e);
+            ic.commitText(s, 1);
+            consumed.add(keyCode);
+            return true;
+        }
 
         String key = KEYS.get(keyCode);
         Polytonic.Result r;
@@ -126,6 +135,36 @@ public class PolytonicIME extends InputMethodService {
         }
         if (consumed.remove(keyCode)) return true;
         return super.onKeyUp(keyCode, e);
+    }
+
+    private static final Map<Integer, String[]> US = new HashMap<>();
+    static {
+        String plain = "1234567890", shifted = "!@#$%^&*()";
+        for (int i = 0; i < 10; i++) {
+            int code = i == 9 ? KeyEvent.KEYCODE_0 : KeyEvent.KEYCODE_1 + i;
+            US.put(code, new String[]{String.valueOf(plain.charAt(i)), String.valueOf(shifted.charAt(i))});
+        }
+        US.put(KeyEvent.KEYCODE_MINUS, new String[]{"-", "_"});
+        US.put(KeyEvent.KEYCODE_EQUALS, new String[]{"=", "+"});
+        US.put(KeyEvent.KEYCODE_LEFT_BRACKET, new String[]{"[", "{"});
+        US.put(KeyEvent.KEYCODE_RIGHT_BRACKET, new String[]{"]", "}"});
+        US.put(KeyEvent.KEYCODE_BACKSLASH, new String[]{"\\", "|"});
+        US.put(KeyEvent.KEYCODE_SEMICOLON, new String[]{";", ":"});
+        US.put(KeyEvent.KEYCODE_APOSTROPHE, new String[]{"'", "\""});
+        US.put(KeyEvent.KEYCODE_COMMA, new String[]{",", "<"});
+        US.put(KeyEvent.KEYCODE_PERIOD, new String[]{".", ">"});
+        US.put(KeyEvent.KEYCODE_SLASH, new String[]{"/", "?"});
+        US.put(KeyEvent.KEYCODE_GRAVE, new String[]{"`", "~"});
+    }
+
+    /** Χαρακτήρας αμερικανικής διάταξης για ένα πλήκτρο, ή null. */
+    private static String latin(int keyCode, boolean shift, boolean caps) {
+        if (keyCode >= KeyEvent.KEYCODE_A && keyCode <= KeyEvent.KEYCODE_Z) {
+            char c = (char) ('a' + (keyCode - KeyEvent.KEYCODE_A));
+            return String.valueOf(shift != caps ? Character.toUpperCase(c) : c);
+        }
+        String[] p = US.get(keyCode);
+        return p == null ? null : p[shift ? 1 : 0];
     }
 
     private void toggleLang() {
