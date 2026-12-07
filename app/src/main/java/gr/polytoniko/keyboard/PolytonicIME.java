@@ -1,0 +1,229 @@
+package gr.polytoniko.keyboard;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.inputmethodservice.InputMethodService;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.KeyEvent;
+import android.view.View;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputConnection;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.Button;
+import android.widget.HorizontalScrollView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+
+/** Πληκτρολόγιο Android: πιάνει τα πλήκτρα του φυσικού πληκτρολογίου και γράφει πολυτονικά. */
+public class PolytonicIME extends InputMethodService {
+
+    private final Polytonic poly = new Polytonic();
+    private final Set<Integer> consumed = new HashSet<>();
+    private boolean greek = true;
+    private boolean chord = false;
+
+    private Button langBtn;
+    private TextView status;
+
+    private static final Map<Integer, String> KEYS = new HashMap<>();
+    static {
+        for (int c = KeyEvent.KEYCODE_A; c <= KeyEvent.KEYCODE_Z; c++)
+            KEYS.put(c, String.valueOf((char) ('A' + (c - KeyEvent.KEYCODE_A))));
+        KEYS.put(KeyEvent.KEYCODE_SEMICOLON, ";");
+        KEYS.put(KeyEvent.KEYCODE_APOSTROPHE, "'");
+        KEYS.put(KeyEvent.KEYCODE_LEFT_BRACKET, "[");
+        KEYS.put(KeyEvent.KEYCODE_RIGHT_BRACKET, "]");
+        KEYS.put(KeyEvent.KEYCODE_SLASH, "/");
+        KEYS.put(KeyEvent.KEYCODE_BACKSLASH, "\\");
+        KEYS.put(KeyEvent.KEYCODE_EQUALS, "=");
+        KEYS.put(KeyEvent.KEYCODE_GRAVE, "`");
+        KEYS.put(KeyEvent.KEYCODE_5, "5");
+        KEYS.put(KeyEvent.KEYCODE_MINUS, "-");
+        KEYS.put(KeyEvent.KEYCODE_SPACE, "SPACE");
+        KEYS.put(KeyEvent.KEYCODE_ESCAPE, "ESC");
+        KEYS.put(KeyEvent.KEYCODE_DEL, "DEL");
+    }
+
+    private SharedPreferences prefs() { return getSharedPreferences("poly", Context.MODE_PRIVATE); }
+
+    @Override public void onCreate() {
+        super.onCreate();
+        greek = prefs().getBoolean("greek", true);
+    }
+
+    @Override public boolean onEvaluateFullscreenMode() { return false; }
+
+    /** Η μικρή μπάρα φαίνεται πάντα, και με φυσικό πληκτρολόγιο. */
+    @Override public boolean onEvaluateInputViewShown() { return true; }
+
+    @Override public void onStartInput(EditorInfo attribute, boolean restarting) {
+        super.onStartInput(attribute, restarting);
+        poly.reset();
+        updateBar();
+    }
+
+    private static boolean isModifier(int k) {
+        return k == KeyEvent.KEYCODE_SHIFT_LEFT || k == KeyEvent.KEYCODE_SHIFT_RIGHT
+            || k == KeyEvent.KEYCODE_ALT_LEFT || k == KeyEvent.KEYCODE_ALT_RIGHT
+            || k == KeyEvent.KEYCODE_CTRL_LEFT || k == KeyEvent.KEYCODE_CTRL_RIGHT
+            || k == KeyEvent.KEYCODE_META_LEFT || k == KeyEvent.KEYCODE_META_RIGHT
+            || k == KeyEvent.KEYCODE_CAPS_LOCK || k == KeyEvent.KEYCODE_FUNCTION;
+    }
+
+    @Override public boolean onKeyDown(int keyCode, KeyEvent e) {
+        InputConnection ic = getCurrentInputConnection();
+        if (ic == null) return super.onKeyDown(keyCode, e);
+
+        // Αριστερό Alt + Shift (όπως στα Windows) αλλάζει γλώσσα όταν αφεθούν.
+        if (isModifier(keyCode)) {
+            boolean shiftKey = keyCode == KeyEvent.KEYCODE_SHIFT_LEFT || keyCode == KeyEvent.KEYCODE_SHIFT_RIGHT;
+            boolean altKey = keyCode == KeyEvent.KEYCODE_ALT_LEFT;
+            chord = (shiftKey && (e.getMetaState() & KeyEvent.META_ALT_LEFT_ON) != 0)
+                 || (altKey && e.isShiftPressed());
+            return super.onKeyDown(keyCode, e);
+        }
+        chord = false;
+
+        if (e.isCtrlPressed() && keyCode == KeyEvent.KEYCODE_SPACE) {
+            toggleLang();
+            consumed.add(keyCode);
+            return true;
+        }
+        if (!greek || e.isCtrlPressed() || e.isMetaPressed()) return super.onKeyDown(keyCode, e);
+
+        String key = KEYS.get(keyCode);
+        Polytonic.Result r;
+        if (key != null) {
+            r = poly.onKey(key, e.isShiftPressed(), e.isAltPressed(), e.isCapsLockOn());
+        } else if (poly.pending() != null && e.getUnicodeChar() != 0) {
+            r = poly.onKey("OTHER", false, false, false);
+        } else {
+            return super.onKeyDown(keyCode, e);
+        }
+
+        if (!r.commit.isEmpty()) ic.commitText(r.commit, 1);
+        updateBar();
+        if (r.consumed) {
+            consumed.add(keyCode);
+            return true;
+        }
+        return super.onKeyDown(keyCode, e);
+    }
+
+    @Override public boolean onKeyUp(int keyCode, KeyEvent e) {
+        if (isModifier(keyCode) && chord) {
+            chord = false;
+            toggleLang();
+            return super.onKeyUp(keyCode, e);
+        }
+        if (consumed.remove(keyCode)) return true;
+        return super.onKeyUp(keyCode, e);
+    }
+
+    private void toggleLang() {
+        greek = !greek;
+        poly.reset();
+        prefs().edit().putBoolean("greek", greek).apply();
+        updateBar();
+    }
+
+    // ---------- Η μπάρα στην οθόνη ----------
+
+    private int dp(float v) {
+        return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, getResources().getDisplayMetrics());
+    }
+
+    private Button makeButton(String text, float sp) {
+        Button b = new Button(this);
+        b.setText(text);
+        b.setAllCaps(false);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
+        b.setTextColor(Color.WHITE);
+        b.setBackgroundColor(Color.rgb(0x3a, 0x37, 0x33));
+        b.setPadding(dp(10), 0, dp(10), 0);
+        b.setMinWidth(dp(48));
+        b.setMinimumWidth(dp(48));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT, dp(44));
+        lp.setMargins(dp(2), dp(2), dp(2), dp(2));
+        b.setLayoutParams(lp);
+        return b;
+    }
+
+    @Override public View onCreateInputView() {
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setBackgroundColor(Color.rgb(0x1d, 0x1b, 0x18));
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setPadding(dp(4), dp(2), dp(4), dp(2));
+
+        langBtn = makeButton("ΕΛ", 16);
+        langBtn.setTypeface(Typeface.DEFAULT_BOLD);
+        langBtn.setOnClickListener(v -> toggleLang());
+        bar.addView(langBtn);
+
+        status = new TextView(this);
+        status.setTextColor(Color.rgb(0xff, 0x8a, 0x7a));
+        status.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        status.setPadding(dp(8), 0, dp(8), 0);
+        status.setMinWidth(dp(40));
+        bar.addView(status);
+
+        HorizontalScrollView scroll = new HorizontalScrollView(this);
+        scroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        String[] combos = {"O", "V", "C", "P", "D", "PO", "DO", "PV", "DV", "PC", "DC", "Y", "U", "UO", "UC", ""};
+        for (String c : combos) {
+            String label = c.isEmpty() ? "✕" : Polytonic.compose("α", c);
+            Button b = makeButton(label, 22);
+            b.setOnClickListener(v -> applyToPrevious(c));
+            row.addView(b);
+        }
+        scroll.addView(row);
+        bar.addView(scroll, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        Button pick = makeButton("⌨", 20);
+        pick.setOnClickListener(v -> {
+            InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (imm != null) imm.showInputMethodPicker();
+        });
+        bar.addView(pick);
+
+        Button hide = makeButton("▾", 20);
+        hide.setOnClickListener(v -> requestHideSelf(0));
+        bar.addView(hide);
+
+        updateBar();
+        return bar;
+    }
+
+    /** Βάζει τον τόνο στο γράμμα πριν από τον κέρσορα (για χρήση με το δάχτυλο). */
+    private void applyToPrevious(String combo) {
+        InputConnection ic = getCurrentInputConnection();
+        if (ic == null) return;
+        CharSequence before = ic.getTextBeforeCursor(8, 0);
+        String[] r = Polytonic.applyToLast(before, combo);
+        if (r == null) return;
+        ic.beginBatchEdit();
+        ic.deleteSurroundingText(Integer.parseInt(r[0]), 0);
+        ic.commitText(r[1], 1);
+        ic.endBatchEdit();
+    }
+
+    private void updateBar() {
+        if (langBtn == null) return;
+        langBtn.setText(greek ? "ΕΛ" : "EN");
+        langBtn.setBackgroundColor(greek ? Color.rgb(0xb3, 0x26, 0x1e) : Color.rgb(0x3a, 0x37, 0x33));
+        String p = poly.pending();
+        status.setText(p == null ? "" : "◌" + Polytonic.marks(p));
+    }
+}
