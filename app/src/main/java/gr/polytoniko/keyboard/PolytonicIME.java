@@ -172,6 +172,7 @@ public class PolytonicIME extends InputMethodService {
         poly.reset();
         prefs().edit().putBoolean("greek", greek).apply();
         updateBar();
+        if (soft != null) soft.build();
     }
 
     // ---------- Η μπάρα στην οθόνη ----------
@@ -197,7 +198,77 @@ public class PolytonicIME extends InputMethodService {
         return b;
     }
 
+    // ---------- Φυσικό πληκτρολόγιο ή πληκτρολόγιο οθόνης ----------
+
+    private SoftKeyboard soft;
+    private boolean lastHw;
+    private boolean forceSoft = false;
+
+    /** Υπάρχει συνδεδεμένο φυσικό πληκτρολόγιο; */
+    private boolean hasHardKeyboard() {
+        android.content.res.Configuration c = getResources().getConfiguration();
+        return c.keyboard != android.content.res.Configuration.KEYBOARD_NOKEYS
+            && c.hardKeyboardHidden == android.content.res.Configuration.HARDKEYBOARDHIDDEN_NO;
+    }
+
     @Override public View onCreateInputView() {
+        lastHw = hasHardKeyboard();
+        if (lastHw && !forceSoft) {
+            soft = null;
+            return createBar();
+        }
+        langBtn = null;
+        status = null;
+        soft = new SoftKeyboard(this, new SoftKeyboard.Listener() {
+            @Override public void onText(String s) {
+                InputConnection ic = getCurrentInputConnection();
+                if (ic != null) ic.commitText(s, 1);
+            }
+            @Override public void onMark(char mark) { toggleMarkOnPrevious(mark); }
+            @Override public void onBackspace() { sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL); }
+            @Override public void onEnter() { sendKeyChar('\n'); }
+            @Override public void onToggleLang() { toggleLang(); }
+            @Override public void onPicker() { showPicker(); }
+            @Override public void onHide() {
+                boolean wasForced = forceSoft;
+                forceSoft = false;
+                requestHideSelf(0);
+                if (wasForced && hasHardKeyboard()) setInputView(onCreateInputView());
+            }
+            @Override public boolean isGreek() { return greek; }
+        });
+        return soft;
+    }
+
+    @Override public void onStartInputView(EditorInfo info, boolean restarting) {
+        super.onStartInputView(info, restarting);
+        boolean hw = hasHardKeyboard();
+        if (hw != lastHw) {
+            if (!hw) forceSoft = false;
+            setInputView(onCreateInputView());
+        } else if (soft != null) {
+            soft.build();
+        }
+    }
+
+    private void showPicker() {
+        InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (imm != null) imm.showInputMethodPicker();
+    }
+
+    /** Τόνοι στο πληκτρολόγιο οθόνης: ανάβει/σβήνει το σημάδι στο προηγούμενο γράμμα. */
+    private void toggleMarkOnPrevious(char mark) {
+        InputConnection ic = getCurrentInputConnection();
+        if (ic == null) return;
+        String[] r = Polytonic.toggleOnLast(ic.getTextBeforeCursor(8, 0), mark);
+        if (r == null) return;
+        ic.beginBatchEdit();
+        ic.deleteSurroundingText(Integer.parseInt(r[0]), 0);
+        ic.commitText(r[1], 1);
+        ic.endBatchEdit();
+    }
+
+    private View createBar() {
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setBackgroundColor(Color.rgb(0x1d, 0x1b, 0x18));
@@ -230,11 +301,12 @@ public class PolytonicIME extends InputMethodService {
         scroll.addView(row);
         bar.addView(scroll, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
-        Button pick = makeButton("⌨", 20);
-        pick.setOnClickListener(v -> {
-            InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
-            if (imm != null) imm.showInputMethodPicker();
-        });
+        Button kb = makeButton("⌨", 20);
+        kb.setOnClickListener(v -> { forceSoft = true; setInputView(onCreateInputView()); });
+        bar.addView(kb);
+
+        Button pick = makeButton("🌐", 18);
+        pick.setOnClickListener(v -> showPicker());
         bar.addView(pick);
 
         Button hide = makeButton("▾", 20);

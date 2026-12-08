@@ -164,6 +164,51 @@ public class Polytonic {
     }
 
     /**
+     * Όπως στο Hoplite: ανάβει ή σβήνει ένα σημάδι (P, D, O, V, C, Y, U) στο τελευταίο γράμμα.
+     * Τα αντίθετα σημάδια αντικαθιστούν το ένα το άλλο (ψιλή/δασεία, οξεία/βαρεία/περισπωμένη).
+     * Επιστρέφει {πόσοι χαρακτήρες σβήνονται, τι γράφεται} ή null αν δεν γίνεται.
+     */
+    public static String[] toggleOnLast(CharSequence text, char mark) {
+        if (text == null) return null;
+        int end = text.length(), i = end;
+        while (i > 0 && Character.getType(text.charAt(i - 1)) == Character.NON_SPACING_MARK) i--;
+        if (i == 0) return null;
+        i--;
+        String cluster = text.subSequence(i, end).toString();
+        String nfd = Normalizer.normalize(cluster, Normalizer.Form.NFD);
+        char b = nfd.charAt(0);
+        if (b < 0x0370 || b > 0x03FF) return null;
+        char breath = 0, accent = 0; boolean y = false, u = false;
+        for (int k = 1; k < nfd.length(); k++) {
+            switch (nfd.charAt(k)) {
+                case '̓': breath = 'P'; break;
+                case '̔': breath = 'D'; break;
+                case '́': accent = 'O'; break;
+                case '̀': accent = 'V'; break;
+                case '͂': accent = 'C'; break;
+                case 'ͅ': y = true; break;
+                case '̈': u = true; break;
+                default: break;
+            }
+        }
+        switch (mark) {
+            case 'P': case 'D': breath = breath == mark ? 0 : mark; break;
+            case 'O': case 'V': case 'C': accent = accent == mark ? 0 : mark; break;
+            case 'Y': y = !y; break;
+            case 'U': u = !u; break;
+            default: return null;
+        }
+        StringBuilder combo = new StringBuilder();
+        if (breath != 0) combo.append(breath);
+        if (u) combo.append('U');
+        if (accent != 0) combo.append(accent);
+        if (y) combo.append('Y');
+        String out = compose(String.valueOf(b), combo.toString());
+        if (out.codePointCount(0, out.length()) != 1) return null; // δεν υπάρχει τέτοιος χαρακτήρας
+        return new String[]{String.valueOf(cluster.length()), out};
+    }
+
+    /**
      * Βάζει τον τόνο combo στο τελευταίο γράμμα του text (αντικαθιστώντας όποιον τόνο είχε).
      * Επιστρέφει {πόσοι χαρακτήρες σβήνονται, τι γράφεται} ή null αν δεν γίνεται.
      */
