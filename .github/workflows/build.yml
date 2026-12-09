@@ -3,6 +3,9 @@ name: Κατασκευή APK
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - 'linux/**'
+      - 'README.md'
   workflow_dispatch:
 
 permissions:

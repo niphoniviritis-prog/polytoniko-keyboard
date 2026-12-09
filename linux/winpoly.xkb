@@ -1,0 +1,44 @@
+xkb_symbols "winpoly" {
+    // Πολυτονικά όπως στο «Ελληνικά Πολυτονικά» των Windows
+    include "us(basic)"
+    include "level3(ralt_switch)"
+    name[Group1] = "Greek (polytonic, Windows)";
+
+    key <AD02> { [ Greek_finalsmallsigma, Greek_SIGMA ] };
+    key <AD03> { type[Group1]="ALPHABETIC", [ Greek_epsilon, Greek_EPSILON ] };
+    key <AD04> { type[Group1]="ALPHABETIC", [ Greek_rho, Greek_RHO ] };
+    key <AD05> { type[Group1]="ALPHABETIC", [ Greek_tau, Greek_TAU ] };
+    key <AD06> { type[Group1]="ALPHABETIC", [ Greek_upsilon, Greek_UPSILON ] };
+    key <AD07> { type[Group1]="ALPHABETIC", [ Greek_theta, Greek_THETA ] };
+    key <AD08> { type[Group1]="ALPHABETIC", [ Greek_iota, Greek_IOTA ] };
+    key <AD09> { type[Group1]="ALPHABETIC", [ Greek_omicron, Greek_OMICRON ] };
+    key <AD10> { type[Group1]="ALPHABETIC", [ Greek_pi, Greek_PI ] };
+    key <AC01> { type[Group1]="ALPHABETIC", [ Greek_alpha, Greek_ALPHA ] };
+    key <AC02> { type[Group1]="ALPHABETIC", [ Greek_sigma, Greek_SIGMA ] };
+    key <AC03> { type[Group1]="ALPHABETIC", [ Greek_delta, Greek_DELTA ] };
+    key <AC04> { type[Group1]="ALPHABETIC", [ Greek_phi, Greek_PHI ] };
+    key <AC05> { type[Group1]="ALPHABETIC", [ Greek_gamma, Greek_GAMMA ] };
+    key <AC06> { type[Group1]="ALPHABETIC", [ Greek_eta, Greek_ETA ] };
+    key <AC07> { type[Group1]="ALPHABETIC", [ Greek_xi, Greek_XI ] };
+    key <AC08> { type[Group1]="ALPHABETIC", [ Greek_kappa, Greek_KAPPA ] };
+    key <AC09> { type[Group1]="ALPHABETIC", [ Greek_lambda, Greek_LAMBDA ] };
+    key <AB01> { type[Group1]="ALPHABETIC", [ Greek_zeta, Greek_ZETA ] };
+    key <AB02> { type[Group1]="ALPHABETIC", [ Greek_chi, Greek_CHI ] };
+    key <AB03> { type[Group1]="ALPHABETIC", [ Greek_psi, Greek_PSI ] };
+    key <AB04> { type[Group1]="ALPHABETIC", [ Greek_omega, Greek_OMEGA ] };
+    key <AB05> { type[Group1]="ALPHABETIC", [ Greek_beta, Greek_BETA ] };
+    key <AB06> { type[Group1]="ALPHABETIC", [ Greek_nu, Greek_NU ] };
+    key <AB07> { type[Group1]="ALPHABETIC", [ Greek_mu, Greek_MU ] };
+
+    key <AD01> { type[Group1]="FOUR_LEVEL", [ semicolon, colon, dead_cedilla, NoSymbol ] };
+    key <AC10> { type[Group1]="FOUR_LEVEL", [ dead_acute, dead_diaeresis, dead_doubleacute, dead_belowbreve ] };
+    key <AD12> { type[Group1]="FOUR_LEVEL", [ dead_grave, braceright, dead_ogonek, periodcentered ] };
+    key <AD11> { type[Group1]="FOUR_LEVEL", [ dead_tilde, dead_iota, dead_belowdot, braceleft ] };
+    key <AC11> { type[Group1]="FOUR_LEVEL", [ dead_psili, dead_dasia, dead_hook, dead_horn ] };
+    key <AB10> { type[Group1]="FOUR_LEVEL", [ dead_circumflex, dead_caron, dead_stroke, dead_doublegrave ] };
+    key <BKSL> { type[Group1]="FOUR_LEVEL", [ dead_macron, dead_breve, dead_belowring, dead_belowmacron ] };
+    key <AE12> { type[Group1]="FOUR_LEVEL", [ dead_abovedot, dead_abovering, dead_belowcircumflex, dead_belowtilde ] };
+    key <TLDE> { type[Group1]="FOUR_LEVEL", [ grave, asciitilde, dead_belowdiaeresis, NoSymbol ] };
+    key <AE05> { type[Group1]="FOUR_LEVEL", [ 5, percent, section, NoSymbol ] };
+    key <AE11> { type[Group1]="FOUR_LEVEL", [ minus, underscore, endash, emdash ] };
+};

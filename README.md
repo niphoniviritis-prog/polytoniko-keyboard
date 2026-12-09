@@ -39,3 +39,11 @@
 ## Κατασκευή
 
 Κάθε αλλαγή στον κλάδο `main` φτιάχνει αυτόματα νέο APK (GitHub Actions) και το δημοσιεύει στα Releases.
+
+## Linux Mint
+
+Ο φάκελος `linux/` έχει την ίδια διάταξη για Linux. Κατεβάστε το `linux/polytoniko-linux.sh` και τρέξτε στο τερματικό:
+
+    bash polytoniko-linux.sh
+
+Μετά αποσυνδεθείτε/συνδεθείτε και προσθέστε τη διάταξη «Greek (polytonic, Windows)» από Ρυθμίσεις → Πληκτρολόγιο → Διατάξεις. Για αφαίρεση: `bash polytoniko-linux.sh --uninstall`.
