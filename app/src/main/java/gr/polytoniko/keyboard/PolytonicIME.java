@@ -57,6 +57,13 @@ public class PolytonicIME extends InputMethodService {
     @Override public void onCreate() {
         super.onCreate();
         greek = prefs().getBoolean("greek", true);
+        inputManager = (android.hardware.input.InputManager) getSystemService(Context.INPUT_SERVICE);
+        if (inputManager != null) inputManager.registerInputDeviceListener(deviceListener, null);
+    }
+
+    @Override public void onDestroy() {
+        if (inputManager != null) inputManager.unregisterInputDeviceListener(deviceListener);
+        super.onDestroy();
     }
 
     @Override public boolean onEvaluateFullscreenMode() { return false; }
@@ -79,6 +86,13 @@ public class PolytonicIME extends InputMethodService {
     }
 
     @Override public boolean onKeyDown(int keyCode, KeyEvent e) {
+        // Πλήκτρο από πραγματικό πληκτρολόγιο: κλείνει αμέσως το πληκτρολόγιο οθόνης.
+        if (!hwKeySeen && e.getDeviceId() != android.view.KeyCharacterMap.VIRTUAL_KEYBOARD
+                && (e.getSource() & android.view.InputDevice.SOURCE_KEYBOARD) == android.view.InputDevice.SOURCE_KEYBOARD
+                && (e.isPrintingKey() || isModifier(keyCode))) {
+            hwKeySeen = true;
+            refreshKeyboardMode();
+        }
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) return super.onKeyDown(keyCode, e);
 
@@ -204,11 +218,43 @@ public class PolytonicIME extends InputMethodService {
     private boolean lastHw;
     private boolean forceSoft = false;
 
+    /** Πατήθηκε πλήκτρο από φυσικό πληκτρολόγιο (μηδενίζεται όταν αποσυνδεθεί συσκευή). */
+    private boolean hwKeySeen = false;
+    private android.hardware.input.InputManager inputManager;
+    private final android.hardware.input.InputManager.InputDeviceListener deviceListener =
+        new android.hardware.input.InputManager.InputDeviceListener() {
+            @Override public void onInputDeviceAdded(int id) { refreshKeyboardMode(); }
+            @Override public void onInputDeviceRemoved(int id) { hwKeySeen = false; refreshKeyboardMode(); }
+            @Override public void onInputDeviceChanged(int id) { refreshKeyboardMode(); }
+        };
+
+    /** Υπάρχει εξωτερικό πληκτρολόγιο με γράμματα (Bluetooth, USB, θήκη); */
+    private static boolean externalKeyboardPresent() {
+        if (android.os.Build.VERSION.SDK_INT < 29) return false;
+        for (int id : android.view.InputDevice.getDeviceIds()) {
+            android.view.InputDevice d = android.view.InputDevice.getDevice(id);
+            if (d == null || d.isVirtual() || !d.isExternal()) continue;
+            if ((d.getSources() & android.view.InputDevice.SOURCE_KEYBOARD) != android.view.InputDevice.SOURCE_KEYBOARD) continue;
+            if (d.getKeyboardType() == android.view.InputDevice.KEYBOARD_TYPE_ALPHABETIC) return true;
+        }
+        return false;
+    }
+
     /** Υπάρχει συνδεδεμένο φυσικό πληκτρολόγιο; */
     private boolean hasHardKeyboard() {
         android.content.res.Configuration c = getResources().getConfiguration();
-        return c.keyboard != android.content.res.Configuration.KEYBOARD_NOKEYS
+        boolean config = c.keyboard != android.content.res.Configuration.KEYBOARD_NOKEYS
             && c.hardKeyboardHidden == android.content.res.Configuration.HARDKEYBOARDHIDDEN_NO;
+        return config || hwKeySeen || externalKeyboardPresent();
+    }
+
+    /** Αν άλλαξε η κατάσταση (συνδέθηκε/αποσυνδέθηκε πληκτρολόγιο), αλλάζει αμέσως η εμφάνιση. */
+    private void refreshKeyboardMode() {
+        boolean hw = hasHardKeyboard();
+        if (hw == lastHw) return;
+        if (!hw) forceSoft = false;
+        if (hw && forceSoft) { lastHw = hw; return; }
+        setInputView(onCreateInputView());
     }
 
     @Override public View onCreateInputView() {
