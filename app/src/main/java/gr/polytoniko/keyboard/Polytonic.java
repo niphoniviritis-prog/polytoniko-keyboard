@@ -51,6 +51,13 @@ public class Polytonic {
         SPECIAL_SPACE.put("CY", "«");   // Alt+[ και διάστημα
         SPECIAL_SPACE.put("VY", "»");   // Alt+] και διάστημα
         SPECIAL_SPACE.put("POY", "…");  // Alt+/ και διάστημα
+        // Πλήκτρα με χρήσιμο σύμβολο: τόνος + διάστημα δίνει το σύμβολο του πλήκτρου
+        SPECIAL_SPACE.put("PO", "/");   // /
+        SPECIAL_SPACE.put("DO", "?");   // Shift+/
+        SPECIAL_SPACE.put("PV", "\\");  // \
+        SPECIAL_SPACE.put("DV", "|");   // Shift+\
+        SPECIAL_SPACE.put("PC", "=");   // =
+        SPECIAL_SPACE.put("DC", "+");   // Shift+=
     }
 
     /**

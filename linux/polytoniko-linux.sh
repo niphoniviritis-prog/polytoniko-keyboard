@@ -258,7 +258,7 @@ include "%L"
 <dead_circumflex> <Greek_upsilon> : "ὔ" U1F54
 <dead_circumflex> <Greek_omega> : "ὤ" U1F64
 <dead_circumflex> <Greek_OMEGA> : "Ὤ" U1F6C
-<dead_circumflex> <space> : "῎"
+<dead_circumflex> <space> : "/"
 
 # δασεία + οξεία
 <dead_caron> <Greek_alpha> : "ἅ" U1F05
@@ -275,7 +275,7 @@ include "%L"
 <dead_caron> <Greek_UPSILON> : "Ὕ" U1F5D
 <dead_caron> <Greek_omega> : "ὥ" U1F65
 <dead_caron> <Greek_OMEGA> : "Ὥ" U1F6D
-<dead_caron> <space> : "῞"
+<dead_caron> <space> : "?"
 
 # ψιλή + βαρεία
 <dead_macron> <Greek_alpha> : "ἂ" U1F02
@@ -291,7 +291,7 @@ include "%L"
 <dead_macron> <Greek_upsilon> : "ὒ" U1F52
 <dead_macron> <Greek_omega> : "ὢ" U1F62
 <dead_macron> <Greek_OMEGA> : "Ὢ" U1F6A
-<dead_macron> <space> : "῍"
+<dead_macron> <space> : "\\"
 
 # δασεία + βαρεία
 <dead_breve> <Greek_alpha> : "ἃ" U1F03
@@ -308,7 +308,7 @@ include "%L"
 <dead_breve> <Greek_UPSILON> : "Ὓ" U1F5B
 <dead_breve> <Greek_omega> : "ὣ" U1F63
 <dead_breve> <Greek_OMEGA> : "Ὣ" U1F6B
-<dead_breve> <space> : "῝"
+<dead_breve> <space> : "|"
 
 # ψιλή + περισπωμένη
 <dead_abovedot> <Greek_alpha> : "ἆ" U1F06
@@ -320,7 +320,7 @@ include "%L"
 <dead_abovedot> <Greek_upsilon> : "ὖ" U1F56
 <dead_abovedot> <Greek_omega> : "ὦ" U1F66
 <dead_abovedot> <Greek_OMEGA> : "Ὦ" U1F6E
-<dead_abovedot> <space> : "῏"
+<dead_abovedot> <space> : "="
 
 # δασεία + περισπωμένη
 <dead_abovering> <Greek_alpha> : "ἇ" U1F07
@@ -333,7 +333,7 @@ include "%L"
 <dead_abovering> <Greek_UPSILON> : "Ὗ" U1F5F
 <dead_abovering> <Greek_omega> : "ὧ" U1F67
 <dead_abovering> <Greek_OMEGA> : "Ὧ" U1F6F
-<dead_abovering> <space> : "῟"
+<dead_abovering> <space> : "+"
 
 # οξεία + υπογεγραμμένη
 <dead_cedilla> <Greek_alpha> : "ᾴ" U1FB4
